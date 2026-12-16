@@ -34,6 +34,10 @@ Newest block first. Each block records what was published, where, on which accou
 | IFTTT progress checklist | Passing, no unmet item |
 | Local acceptance suite | 56/56 passing |
 
+### Platform notes
+
+- **Applet logo (platform limit).** IFTTT's Branding tab accepts only an uploaded file; there is no URL field, so the platform cannot read the icon from a repository. The asset itself lives in the repo at `assets/whats360-applet-logo.svg` (620x620, 1:1, white only, which is IFTTT's stated requirement), and the icon IFTTT actually serves for the service is https://assets.ifttt.com/images/channels/1749863646/icons/monochrome_large.webp. Changing the icon means uploading the repo asset again on that tab.
+
 ### Secrets index (paths only, no values)
 
 | Secret | Where it lives |
