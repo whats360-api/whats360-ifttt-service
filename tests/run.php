@@ -72,7 +72,16 @@ $start(escapeshellarg($php) . ' -S 127.0.0.1:' . $mockPort . ' ' . escapeshellar
 $start('W360_IFTTT_CONFIG=' . escapeshellarg($cfgFile) . ' ' . escapeshellarg($php)
     . ' -S 127.0.0.1:' . $appPort . ' ' . escapeshellarg($root . '/public/index.php'));
 
-register_shutdown_function(function () use (&$procs, $dbFile, $cfgFile) {
+// سيرفر تاني بنفس الكود بس من غير dev_merchant — عشان نختبر صفحة الدخول الحقيقية.
+$appPort2 = 8092;
+$cfgFile2 = sys_get_temp_dir() . '/ifttt-w360-test-login-' . getmypid() . '.php';
+$cfg2 = $cfg;
+unset($cfg2['dev_merchant']);
+file_put_contents($cfgFile2, "<?php\nreturn " . var_export($cfg2, true) . ";\n");
+$start('W360_IFTTT_CONFIG=' . escapeshellarg($cfgFile2) . ' ' . escapeshellarg($php)
+    . ' -S 127.0.0.1:' . $appPort2 . ' ' . escapeshellarg($root . '/public/index.php'));
+
+register_shutdown_function(function () use (&$procs, $dbFile, $cfgFile, $cfgFile2) {
     foreach ($procs as $p) {
         if (is_resource($p)) {
             proc_terminate($p);
@@ -81,6 +90,7 @@ register_shutdown_function(function () use (&$procs, $dbFile, $cfgFile) {
     }
     @unlink($dbFile);
     @unlink($cfgFile);
+    @unlink($cfgFile2);
 });
 
 function http(string $method, string $url, $body = null, array $headers = []): array
@@ -105,6 +115,34 @@ function http(string $method, string $url, $body = null, array $headers = []): a
         curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
     }
     $raw = (string) curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $hs   = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+    curl_close($ch);
+    return ['status' => $code, 'headers' => substr($raw, 0, $hs), 'body' => substr($raw, $hs)];
+}
+
+function httpc(string $jar, string $method, string $url, $body = null, array $headers = []): array
+{
+    $ch = curl_init($url);
+    $h  = array_merge(['Accept: text/html'], $headers);
+    if (is_array($body)) {
+        $body = http_build_query($body);
+        $h[]  = 'Content-Type: application/x-www-form-urlencoded';
+    }
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HEADER         => true,
+        CURLOPT_CUSTOMREQUEST  => $method,
+        CURLOPT_HTTPHEADER     => $h,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_COOKIEJAR      => $jar,
+        CURLOPT_COOKIEFILE     => $jar,
+    ]);
+    if ($body !== null) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+    }
+    $raw  = (string) curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $hs   = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
     curl_close($ch);
@@ -305,6 +343,41 @@ check('action بالتوكن الجديد شغال', $r['status'] === 200);
 
 $r = http('GET', $base . '/v1/user/info', null, ['Authorization: Bearer nope']);
 check('توكن غلط → 401', $r['status'] === 401);
+
+// ===== صفحة الدليل الحي =====
+$r = http('GET', $base . '/docs');
+check('صفحة /docs بتشتغل', $r['status'] === 200 && str_contains($r['body'], 'Setup and connect') && str_contains($r['body'], 'الربط والتهيئة'), 'status=' . $r['status']);
+check('الدليل فيه الثلاثة (trigger/query/action)', str_contains($r['body'], 'new_message') && str_contains($r['body'], 'connected_devices') && str_contains($r['body'], 'send_message'));
+check('الدليل مفيهوش أي رقم حقيقي', !str_contains($r['body'], '01030741766') && !str_contains($r['body'], '01100000000'));
+
+// ===== تسجيل الدخول الخاص بالخدمة (توكن الـAPI) =====
+$jar   = sys_get_temp_dir() . '/ifttt-w360-cookies-' . getmypid() . '.txt';
+@unlink($jar);
+$base2 = 'http://127.0.0.1:' . $appPort2 . '/ifttt';
+$auth2 = $base2 . '/authorize?' . http_build_query([
+    'client_id' => 'test-client-id', 'response_type' => 'code',
+    'state' => 'st-login', 'redirect_uri' => 'https://ifttt.com/channels/whats360/authorize',
+]);
+
+$r = httpc($jar, 'GET', $auth2);
+check('صفحة الدخول بتظهر لما مفيش جلسة', $r['status'] === 200 && str_contains($r['body'], 'توكن الـAPI'), 'status=' . $r['status']);
+
+$r = httpc($jar, 'POST', $auth2, ['api_token' => '']);
+check('توكن فاضي → 401', $r['status'] === 401, 'status=' . $r['status']);
+
+$r = httpc($jar, 'POST', $auth2, ['api_token' => 'real-looking-token']);
+check('توكن صحيح → redirect لنفس صفحة الموافقة', $r['status'] === 302 && str_contains($r['headers'], '/authorize?'), 'status=' . $r['status']);
+
+$r = httpc($jar, 'GET', $auth2);
+check('بعد الدخول صفحة الموافقة بتظهر', $r['status'] === 200 && str_contains($r['body'], 'أوافق وأكمل'), 'status=' . $r['status']);
+check('صفحة الموافقة بتعرض اسم الجهاز من التوكن', str_contains($r['body'], 'Whats360 User'));
+
+$r = httpc($jar, 'POST', $auth2, ['decision' => 'allow'] + [
+    'client_id' => 'test-client-id', 'response_type' => 'code',
+    'state' => 'st-login', 'redirect_uri' => 'https://ifttt.com/channels/whats360/authorize',
+]);
+check('موافقة بعد الدخول → كود في الـredirect', $r['status'] === 302 && str_contains($r['headers'], 'code='), 'status=' . $r['status']);
+@unlink($jar);
 
 echo "\n=========================================================\n";
 echo "النتيجة: {$pass} نجح، {$fail} فشل\n";

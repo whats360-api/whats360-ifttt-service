@@ -42,6 +42,15 @@ use W360\Ifttt\Views;
 $configFile = getenv('W360_IFTTT_CONFIG') ?: (is_file(__DIR__ . '/config.php') ? __DIR__ . '/config.php' : __DIR__ . '/../config.php');
 Config::load($configFile);
 
+// HTTPS بس: توكن الـAPI بيمر في جسم الطلب، فممنوع يعدي على اتصال غير مشفّر.
+$httpsOn = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+$hostNow = (string) ($_SERVER['HTTP_HOST'] ?? '');
+if (!$httpsOn && $hostNow !== '' && !preg_match('/^(localhost|127\.0\.0\.1)/i', $hostNow)) {
+    Out::redirect('https://' . $hostNow . (string) ($_SERVER['REQUEST_URI'] ?? '/'));
+    return;
+}
+
 $base = rtrim((string) Config::get('base_path', '/ifttt'), '/');
 $path = Req::path();
 
@@ -61,6 +70,12 @@ try {
     // ===== health =====
     if ($path === '/health' && $method === 'GET') {
         Out::json(['status' => 'ok']);
+        return;
+    }
+
+    // GET /docs — الدليل الحي اللي الخدمة نفسها بتقدمه (عربي + إنجليزي)
+    if (($path === '/docs' || $path === '/docs/') && $method === 'GET') {
+        Out::html(Views::docs(), 200);
         return;
     }
 
@@ -85,12 +100,22 @@ try {
             return;
         }
 
+        $here = (string) Config::get('public_base', '') . '/authorize?' . http_build_query($params);
+
         $merchant = AuthAdapter::currentMerchant();
         if ($merchant === null) {
-            // مش داخل: نبعته لصفحة دخول Whats360 ونرجع لنفس المكان
-            $here = (string) Config::get('public_base', '') . '/authorize?' . http_build_query($params);
-            Out::redirect((string) Config::get('service_login_url', 'https://whats360.live/user/login')
-                . '?return_to=' . rawurlencode($here));
+            // مش داخل: صفحة دخول الخدمة نفسها — التاجر بيلزق توكن الـAPI بتاعه،
+            // وبنحققه عند Whats360 قبل ما نحفظه في الـsession بتاعتنا.
+            if ($method === 'POST') {
+                $who = AuthAdapter::loginWithToken((string) ($_POST['api_token'] ?? ''));
+                if ($who === null) {
+                    Out::html(Views::login($here, $params, 'التوكن مش صحيح. هاته من لوحة Whats360 ← المطورين (API) وحاول تاني.'), 401);
+                    return;
+                }
+                Out::redirect($here);
+                return;
+            }
+            Out::html(Views::login($here, $params), 200);
             return;
         }
 

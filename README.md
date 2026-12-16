@@ -1,5 +1,26 @@
 # طبقة IFTTT لـ Whats360
 
+> **الخدمة منشورة ومقدَّمة للمراجعة على IFTTT.** الدليل الحي اللي الخدمة نفسها بتقدمه: <https://w360oct.alwaysdata.net/ifttt-staging/docs>
+> كل صفحة شرح تحت بتحوّل على القسم بتاعها في الصفحة الحية، فمفيش نسخة مكررة بتتفرّق مع الوقت.
+
+## ١) تعريف الخدمة
+
+| الملف | إيه فيه |
+|---|---|
+| [`service-definition.json`](service-definition.json) | تعريف الخدمة كامل: الاسم والوصف والتصنيف، الـOAuth، والمشغّل والاستعلام والإجراء بمكوّناتهم وحقولهم. **من غير أي مفاتيح أو توكنات أو أرقام أو معرّفات حقيقية** — القيم كلها أمثلة. |
+| [`service/service-definition.json`](service/service-definition.json) | نفس الملف نسخة تحت `service/` لو حبيت تستخدمه كمان في أتمتة. |
+
+## ٢) صفحات الشرح (عربي + إنجليزي)
+
+| الموضوع | عربي | إنجليزي | القسم في الصفحة الحية |
+|---|---|---|---|
+| الربط والتهيئة | [`docs/ar/setup.md`](docs/ar/setup.md) | [`docs/en/setup.md`](docs/en/setup.md) | [setup](https://w360oct.alwaysdata.net/ifttt-staging/docs#setup) |
+| المشغّل: رسالة واتساب جديدة | [`docs/ar/trigger-new-message.md`](docs/ar/trigger-new-message.md) | [`docs/en/trigger-new-message.md`](docs/en/trigger-new-message.md) | [trigger-new_message](https://w360oct.alwaysdata.net/ifttt-staging/docs#trigger-new_message) |
+| الاستعلام: الأجهزة المتصلة | [`docs/ar/query-connected-devices.md`](docs/ar/query-connected-devices.md) | [`docs/en/query-connected-devices.md`](docs/en/query-connected-devices.md) | [query-connected_devices](https://w360oct.alwaysdata.net/ifttt-staging/docs#query-connected_devices) |
+| الإجراء: إرسال رسالة | [`docs/ar/action-send-message.md`](docs/ar/action-send-message.md) | [`docs/en/action-send-message.md`](docs/en/action-send-message.md) | [action-send_message](https://w360oct.alwaysdata.net/ifttt-staging/docs#action-send_message) |
+
+## ٣) الكود
+
 كود PHP مستقل بيخلّي Whats360 خدمة على IFTTT: **trigger** (رسالة واتساب واردة/مرسلة) و**action** (ابعت واتساب) و**query** (قائمة الأجهزة)، ببروتوكول IFTTT Service API.
 
 **مفيش أي تعديل على كود Whats360 الحالي** — نقطة الربط الوحيدة ملف واحد (`src/AuthAdapter.php`) بيتقرأ منه مين التاجر وتوكنه.

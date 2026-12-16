@@ -1,0 +1,135 @@
+{
+  "service": {
+    "name": "Whats360",
+    "slug": "whats360",
+    "category": "Business tools",
+    "short_name": "Whats360",
+    "home_url": "https://whats360.live",
+    "support_email": "info@whats360.live",
+    "description": "Whats360 is a WhatsApp business platform: a shared team inbox, an AI bot that answers 24/7, and bulk campaigns. With IFTTT, every order, form or message can reach you on WhatsApp, and every incoming WhatsApp message can land in your sheets, Slack or task list.",
+    "api_url_prefix": "https://w360oct.alwaysdata.net/ifttt-staging",
+    "docs_url": "https://w360oct.alwaysdata.net/ifttt-staging/docs",
+    "brand_color": "#172A5C",
+    "logo": "assets/whats360-applet-logo.svg",
+    "logo_check": "assets/check.png"
+  },
+  "authentication": {
+    "type": "oauth2_authorization_code",
+    "client_id": "whats360-ifttt",
+    "client_secret": "<set in the service config, never committed>",
+    "authorization_url": "https://w360oct.alwaysdata.net/ifttt-staging/authorize",
+    "token_url": "https://w360oct.alwaysdata.net/ifttt-staging/token",
+    "redirect_url": "https://ifttt.com/channels/whats360/authorize",
+    "user_info_url": "https://w360oct.alwaysdata.net/ifttt-staging/ifttt/v1/user/info",
+    "status_url": "https://w360oct.alwaysdata.net/ifttt-staging/ifttt/v1/status",
+    "test_setup_url": "https://w360oct.alwaysdata.net/ifttt-staging/ifttt/v1/test/setup",
+    "note": "The user signs in with the API token of their Whats360 account; the token is verified against the Whats360 API and stored encrypted (AES-256-GCM)."
+  },
+  "triggers": [
+    {
+      "slug": "new_message",
+      "name": "New WhatsApp message",
+      "description": "This trigger fires every time a new WhatsApp message arrives on your connected Whats360 device.",
+      "verbiage": "a new WhatsApp message arrives on your Whats360 device",
+      "endpoint": "https://w360oct.alwaysdata.net/ifttt-staging/ifttt/v1/triggers/new_message",
+      "ingredients": [
+        {
+          "slug": "message",
+          "type": "string",
+          "example": "Hello from IFTTT"
+        },
+        {
+          "slug": "phone",
+          "type": "string",
+          "example": "201000000000"
+        },
+        {
+          "slug": "sender_name",
+          "type": "string",
+          "example": "Example Sender"
+        },
+        {
+          "slug": "chat_jid",
+          "type": "string",
+          "example": "201000000000@s.whatsapp.net"
+        },
+        {
+          "slug": "media_url",
+          "type": "string",
+          "example": ""
+        },
+        {
+          "slug": "created_at",
+          "type": "datetime",
+          "example": "2026-01-01T00:00:00Z"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "slug": "connected_devices",
+      "name": "Connected devices",
+      "description": "This query returns the list of WhatsApp devices connected to your Whats360 account.",
+      "endpoint": "https://w360oct.alwaysdata.net/ifttt-staging/ifttt/v1/queries/connected_devices",
+      "ingredients": [
+        {
+          "slug": "device_name",
+          "type": "string",
+          "description": "Name of the connected WhatsApp device",
+          "example": "Example Device"
+        }
+      ],
+      "pagination": "returns a cursor whenever a full page comes back; pass it back to read the next page"
+    }
+  ],
+  "actions": [
+    {
+      "slug": "send_message",
+      "name": "Send message",
+      "description": "This action will send a WhatsApp message from your connected Whats360 device.",
+      "verbiage": "send a WhatsApp message from your Whats360 device",
+      "endpoint": "https://w360oct.alwaysdata.net/ifttt-staging/ifttt/v1/actions/send_message",
+      "fields": [
+        {
+          "slug": "message_body",
+          "label": "Message body",
+          "type": "string",
+          "required": true,
+          "example": "Hello from IFTTT"
+        },
+        {
+          "slug": "phone",
+          "label": "Phone",
+          "type": "string",
+          "required": true,
+          "help": "Recipient number in international format",
+          "example": "201000000000"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "endpoint_tests": "passing",
+    "authentication_test": "passing",
+    "checklist": "passing"
+  },
+  "secrets_index": [
+    {
+      "name": "OAuth client secret",
+      "where": "service config.php key client_secret (server only)"
+    },
+    {
+      "name": "IFTTT service key",
+      "where": "service config.php key service_key (server only)"
+    },
+    {
+      "name": "Whats360 API token per user",
+      "where": "ifttt_accounts.api_token, AES-256-GCM encrypted"
+    },
+    {
+      "name": "Whats360 API token for the demo account",
+      "where": "vault item, typed by the user at connect time, never stored in this repo"
+    }
+  ]
+}
