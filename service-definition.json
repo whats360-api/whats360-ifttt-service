@@ -14,16 +14,13 @@
     "logo_check": "assets/check.png"
   },
   "authentication": {
-    "type": "oauth2_authorization_code",
-    "client_id": "whats360-ifttt",
-    "client_secret": "<set in the service config, never committed>",
-    "authorization_url": "https://w360oct.alwaysdata.net/ifttt-staging/authorize",
-    "token_url": "https://w360oct.alwaysdata.net/ifttt-staging/token",
-    "redirect_url": "https://ifttt.com/channels/whats360/authorize",
+    "type": "api_token",
+    "token_type": "header",
+    "token_format": "Authorization: Bearer {token}",
     "user_info_url": "https://w360oct.alwaysdata.net/ifttt-staging/ifttt/v1/user/info",
     "status_url": "https://w360oct.alwaysdata.net/ifttt-staging/ifttt/v1/status",
     "test_setup_url": "https://w360oct.alwaysdata.net/ifttt-staging/ifttt/v1/test/setup",
-    "note": "The user signs in with the API token of their Whats360 account; the token is verified against the Whats360 API and stored encrypted (AES-256-GCM)."
+    "note": "IFTTT collects the user's Whats360 API token on the connect page and sends it on every request as 'Authorization: Bearer {token}'. The token is verified against the Whats360 API on first use, then stored hashed in ifttt_tokens, with the API token itself encrypted (AES-256-GCM) in ifttt_accounts."
   },
   "triggers": [
     {

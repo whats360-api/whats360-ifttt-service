@@ -7,7 +7,7 @@
 
 | الملف | إيه فيه |
 |---|---|
-| [`service-definition.json`](service-definition.json) | تعريف الخدمة كامل: الاسم والوصف والتصنيف، الـOAuth، والمشغّل والاستعلام والإجراء بمكوّناتهم وحقولهم. **من غير أي مفاتيح أو توكنات أو أرقام أو معرّفات حقيقية** — القيم كلها أمثلة. |
+| [`service-definition.json`](service-definition.json) | تعريف الخدمة كامل: الاسم والوصف والتصنيف، والمصادقة (API token)، والمشغّل والاستعلام والإجراء بمكوّناتهم وحقولهم. **من غير أي مفاتيح أو توكنات أو أرقام أو معرّفات حقيقية** — القيم كلها أمثلة. |
 | [`service/service-definition.json`](service/service-definition.json) | نفس الملف نسخة تحت `service/` لو حبيت تستخدمه كمان في أتمتة. |
 
 ## ٢) صفحات الشرح (عربي + إنجليزي)
@@ -57,7 +57,7 @@
    ```
 4. **عدّل `AuthAdapter`** لو أسماء مفاتيح الجلسة أو جدول التوكن مختلف.
 5. **في لوحة IFTTT** (`https://ifttt.ai/services/whats360/api/authentication`):
-   - Authentication: «My API has users with non-expiring OAuth2 access tokens»
+   - Authentication: «My API authenticates users with an API token» — custom HTTP header، والصيغة: `Authorization: Bearer {token}`
    - Client ID / secret = نفس اللي في `config.php`
    - Authorization URL: `https://whats360.live/ifttt/authorize`
    - Token URL: `https://whats360.live/ifttt/token`
@@ -68,7 +68,7 @@
 | المسار | الغرض |
 |---|---|
 | `GET /ifttt/authorize` | صفحة الموافقة (بتذكر IFTTT صريح + بتعرض رابط الويب هوك) |
-| `POST /ifttt/token` | OAuth2 token exchange |
+| `POST /ifttt/token` | OAuth2 token exchange (غير مستخدم في وضع API token) |
 | `GET /ifttt/v1/user/info` | بيانات المستخدم لـIFTTT |
 | `POST /ifttt/v1/test/setup` | إعداد أداة الاختبار (بيزرع ٣ أحداث للحساب التجريبي) |
 | `POST /ifttt/v1/triggers/new_message` | feed الرسائل الواردة |
@@ -97,5 +97,5 @@ php tests/run.php $(which php)
 ```
 
 بيشغّل سيرفرين محليين (الطبقة + بديل وهمي لـAPI بتاع Whats360) وينفّذ السيناريو كامل:
-OAuth → token → user info → test setup → webhook → trigger → action → query.
+API token → user info → test setup → webhook → trigger → action → query.
 **٤٧ فحص، كلهم ناجحين، ومفيش أي رسالة واتساب حقيقية بتتبعت.**
