@@ -348,7 +348,26 @@ check('توكن غلط → 401', $r['status'] === 401);
 $r = http('GET', $base . '/docs');
 check('صفحة /docs بتشتغل', $r['status'] === 200 && str_contains($r['body'], 'Setup and connect') && str_contains($r['body'], 'الربط والتهيئة'), 'status=' . $r['status']);
 check('الدليل فيه الثلاثة (trigger/query/action)', str_contains($r['body'], 'new_message') && str_contains($r['body'], 'connected_devices') && str_contains($r['body'], 'send_message'));
-check('الدليل مفيهوش أي رقم حقيقي', !str_contains($r['body'], '01030741766') && !str_contains($r['body'], '01100000000'));
+// الأرقام الممنوعة بتيجي من متغير البيئة BANNED_NUMBERS (مفصولة بفاصلة أو مسافة)،
+// مش من الملف ده، عشان الرقم نفسه ميبقاش مكتوب في المستودع.
+$banned = [];
+foreach (preg_split('/[\s,;]+/', (string) getenv('BANNED_NUMBERS')) ?: [] as $n) {
+    $n = trim($n);
+    if ($n !== '') {
+        $banned[] = $n;
+    }
+}
+$leaked = [];
+foreach ($banned as $n) {
+    if (str_contains($r['body'], $n)) {
+        $leaked[] = substr($n, 0, 4) . '****' . substr($n, -2);
+    }
+}
+check(
+    'الدليل مفيهوش أي رقم حقيقي',
+    $banned !== [] && $leaked === [],
+    $banned === [] ? 'BANNED_NUMBERS مش متظبط' : implode(', ', $leaked)
+);
 
 // ===== تسجيل الدخول الخاص بالخدمة (توكن الـAPI) =====
 $jar   = sys_get_temp_dir() . '/ifttt-w360-cookies-' . getmypid() . '.txt';
