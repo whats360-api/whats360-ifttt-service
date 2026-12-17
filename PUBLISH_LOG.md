@@ -6,7 +6,7 @@ Newest block first. Each block records what was published, where, on which accou
 
 - **Platform:** IFTTT (Service API, protocol v1)
 - **Account:** IFTTT developer account that owns the `whats360` service; GitHub org `whats360-api`
-- **Version:** v1.0.0 — commit [`fc54427`](https://github.com/whats360-api/whats360-ifttt-service/commit/fc54427)
+- **Version:** v1.0.0 — commit [`0e60fed`](https://github.com/whats360-api/whats360-ifttt-service/commit/0e60fed)
 - **Status:** submitted for review. Publish page reads "Your service is currently being reviewed. Stay tuned for updates!"
 - **Service:** `whats360` — trigger `new_message`, query `connected_devices`, action `send_message`
 
