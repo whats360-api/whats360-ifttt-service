@@ -99,3 +99,14 @@ php tests/run.php $(which php)
 بيشغّل سيرفرين محليين (الطبقة + بديل وهمي لـAPI بتاع Whats360) وينفّذ السيناريو كامل:
 API token → user info → test setup → webhook → trigger → action → query.
 **٤٧ فحص، كلهم ناجحين، ومفيش أي رسالة واتساب حقيقية بتتبعت.**
+
+## Known issue: IFTTT's authentication test in API-token mode
+
+The IFTTT dashboard's **Authentication test** for a service on the "My API authenticates users with an API token"
+option sends `Authorization: Bearer ` with an **empty** token to `/ifttt/v1/user/info` and then reports
+"Authentication tests failed". It does not use the token returned by `test/setup`, and it still sends an empty
+token after the service has been connected with a working token from the dashboard.
+
+Our API is correct here: an empty or unknown token gets `401`, and a real Whats360 API token gets `200`
+(verified against the live host). Do not "fix" this by accepting unauthenticated requests. The **Endpoint tests**
+pass (1524 assertions, 0 failures), and they are the check that exercises our protocol.
