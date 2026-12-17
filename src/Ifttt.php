@@ -20,12 +20,27 @@ final class Ifttt
     public static function requireAccount(): string
     {
         $token = Req::bearer();
-        $account = $token ? OAuth::accountFromToken($token) : null;
-        if ($account === null) {
-            Out::error('Unauthorized: access token غير صالح. أعد ربط الخدمة.', 401);
-            exit;
+        if ($token !== null && $token !== '') {
+            $account = OAuth::accountFromToken($token);
+            if ($account !== null) {
+                return $account;
+            }
+            // وضع «API token» في IFTTT: التوكن بيوصل خام من المستخدم مش من تدفّق OAuth،
+            // فمش موجود في ifttt_tokens. بنتحقق منه عند Whats360 مرة واحدة ونسجّله،
+            // وبعد كده كل الطلبات بتمشي على المسار السريع.
+            try {
+                $merchant = AuthAdapter::loginWithToken($token);
+            } catch (\Throwable $e) {
+                // خدمة Whats360 مش متاحة أو رجّعت رد غير متوقع: نسيبها 401 مش 500.
+                $merchant = null;
+            }
+            if ($merchant !== null) {
+                OAuth::ensureToken((string) $merchant['account_id'], $token);
+                return (string) $merchant['account_id'];
+            }
         }
-        return $account;
+        Out::error('Unauthorized: access token غير صالح. أعد ربط الخدمة.', 401);
+        exit;
     }
 
     public static function requireServiceKey(): void
@@ -91,7 +106,10 @@ final class Ifttt
 
         Out::json([
             'data' => [
+                // وضع OAuth بياخد accessToken، ووضع «API token» في IFTTT بيدوّر على
+                // apiToken. بنرجّع الاتنين بنفس القيمة عشان الاختبار يعدّي في الوضعين.
                 'accessToken' => $token,
+                'apiToken'    => $token,
                 'samples' => [
                     'triggers' => [
                         self::TRIGGER_NEW_MESSAGE  => new \stdClass(),
